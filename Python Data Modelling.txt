@@ -1,0 +1,311 @@
+Python Data Modelling:
+
+Modelling adalah proses membuat prediksi atau tebakan atau menemukan pola berdasarkan data yang ada sebelumnya.
+
+misal, jika ada diskon 10% yang terjual 10 barang, jika ada diskon 50% yang terjual 50, kira-kira berapa jika diskon 20%
+
+
+step:
+data -> understanding -> preparing -> modelling
+
+modelling itu tidak wajib, yang terpenting adalah menhasilkan keputusan atau kebijaksanaan dari data yang ada. jika tidak harus melakukan modelling, maka jangan melakukan modelling. tetapi jika memang harus dilakukan dengan modelling maka lakukan.
+
+
+CRISP-DM for Modelling:
+1. Data Understanding
+	"Data apa yang dibutuhkan dan punya saat ini? Apakah datanya bersih?"
+2. Data Preparation
+	"Bagaimana cara menyusun data sehingga bisa digunakan untuk menghasilkan informasi atau membuat model?"
+3. Modelling
+	"Metode modelling apa yang bisa diterapkan?"
+
+
+Data Understanding (define data):
+
+ex: Prediksi Harga Jual Mobil
+"kira-kira data apa saja yang diperlukan?"
+	harga beli mobil, sudah berapa tahun, penggunaan mobil nya bagaimana, ada minus atau tidak, merek nya apa
+
+Setelah mengetahui goal yang ingin dicapai
+1. Data apa yang dibutuhkan , data apa yang dimiliki?
+2. definisi dari masing-masing data?
+3. apakah data yang dimiliki cukup? jumlah baris dan jumlah kolom / data points
+4. apakah datanya berkualitas? adakah typo dalam data? adakah nilai kosong dalam data? adakah data yang mencolok atau berbeda?
+
+
+Data Preparation (step yang terlama):
+
+"apakah data yang dimiliki cukup?" jumlah baris dan data points (kolom) nya
+
+python pandas
+import pandas as pd
+data = pd.read_csv("nama_data.csv") , untuk baca data
+data.shape , untuk cek jumlah baris dan jumlah kolom
+data.head() , untuk menampilkan 5 data teratas
+data.tail() , untuk menampilkan 5 data terbawah
+data.sample(5,random_state=91) , untuk menampilkan 5 data random
+data.info() , untuk melihat tipe data dan jumlah data
+
+"apakah data berkualitas?" adakah typo, data yang mencolok, data yang kosong
+
+data["nama kolom"].unique() , untuk menampilkan nilai-nilai yang ada pada suatu kolom
+data.describe() , untuk melihat persebaran data (min,max,quantile)
+data.isnull().sum() , untuk melihat banyak nya nilai yang kosong dalam suatu kolom
+data.isna().mean() * 100 , untuk melihat persentase nilai yang kosong dalam suatu kolom
+
+handling null value:
+data = data.dropna() , drop record yang ada data kosong
+data = data.fillna("none") , untuk mengisi semua record yang ada data kosong
+data["harga"] = data["harga"].fillna(0) , untuk mengisi data record pada kolom yang ada data kosong
+data["harga"] = data.fillna(data["harga"].mean()) , untuk mengisi data yang kosong dengan nilai rata-rata dari harga
+data["harga"] = data.fillna(method="ffill") , forward fill untuk mengisi kekosongan dengan nilai depan nya
+data["harga"] = data.fillna(method="bfill") , backward fill untuk mengisi kekosongan dengan nilai belakang nya
+data["harga"] = data.fillna(data["harga"].value_counts().idxmax()) , mengisi kekosongan dengan nilai yang sering muncul (nilai modus)
+
+handling data duplikasi:
+data.loc[data["nama"].duplicated()] , untuk mengecek data duplikasi pada kolom tertentu yaitu kolom nama
+data.drop_duplicates(keep=False) , untuk membuang semua baris atau data yang sama 
+data.drop_duplicates(keep="first") , untuk membuang baris yang duplikasi kecuali data pertama
+data.drop_duplicates(keep="last") , untuk membuang baris yang duplikasi kecuali data terakhir
+data.drop_duplicates(subset-["nama"],["nama2"]) , untuk membuang membuat baris duplikat pada kolom tertentu
+
+catatan latihan pada data titanic:
+data.describe() , untuk data numeric
+data.describe(include["O"]) , untuk data category
+
+"semisal data yang kosong 50%, drop aja kolom nya" , "jika kurang dari 50%, fill aja kolom nya"
+
+data.drop(columns["kolom"], axis=1) , drop satu kolom
+
+"kalo data nya numeric pakai fill berdasarkan rata-rata, kalo data nya category pakai fill berdasarkan modus"
+
+
+Finding Data Insight:
+
+pemahaman mengenai sebab akibat yang biasa disajikan oleh tim data / permasalahan yang dimiliki dari data yang dimiliki
+
+untuk mencari insight dapat menggunakan analisis descriptive (rata-rata,median,user,min,max) dan chart, namun lebih baik presentasi ke user dengan menggunakan dashboard atau chart
+
+cara mengambil insight python:
+
+data.groupby("kelas"<data yang dibuat grup>).mean()[["nilai"<numeric agar dapat di grup berdasarkan grup>]] , agregat data berdasarkan suatu kolom, untuk mengetahui rata-rata nilai di masing-masing kelas 
+
+groupby dapat dilakukan untuk min,max,count,sum,unique
+groupby dapat menggunakan lebih dari satu grup
+contoh lain:
+data.groupby("kelas"<data yang dibuat grup>).agg({disctionary})
+
+pd.crosstab(data["kelas"], data["ikut bimbel"], normalize=True) , untuk menghitung hubungan antara dua variabel, normalize untuk persentase nya 
+di masing-masing kelas yang ikut bimbel berapa dan yang gaikut bimbel berapa, ikut bimbel = boolean
+
+
+Data Manipulation:
+
+beberapa data bisa saja tidak cocok untuk dipakai karena nilai nya kurang representatif:
+1. nilainya tidak terlihat polanya
+2. ada nilai yang terpencil / outliers
+
+binning
+mengubah data numeric ke kelompok (category), dengan membagi sesuai distribusi
+pd.qcut(data["nilai"]).value_counts() , membagi data sesuai quantil dengan range data, value counts untuk menghitung jumlah range data
+data["kelompok_nilai"] = np.where(data["nilai"]<75, "tidak lulus", "lulus") , membagi data secara custom dari numeric ke category
+
+transform
+- menggabung data dengan data lain dengan operasi matematika
+- mengubah data dalam bentuk lain dengan operasi matematika
+
+biasanya dilakukan pangkat, logaritma, seper nilai untuk mengubah bentuk data yang awalnya distribusi tidak normal, menjadi normal
+
+data["family"] = (data["cildren"]+data["parent"]) / 2 , menambah kolom rata2 dari dua nilai
+data["kuadrat"] = data["nilai"] ** 2 , mengubah data ke bentuk lain
+
+clipping
+memberi batasan data yang terlalu jauh atau tidak masuk akal
+
+data["nilai"] = data["nilai"].clip(<nilai minimal>, <nilai maksimal>) , membatasi nilai dari 0 - 100
+q1 = data["harga"].quantile(0.25)
+q3 = data["harga"].quantile(0.75)
+iqr = q3 - q1 (inter quartil)
+lwishker = q1 - 1.5 * iqr , batas bawah
+uwishker = q3 + 1.5 * iqr , batas atas
+data["nilai"] = data["nilai"].clip(lwishker, uwishker) , untuk membatasi nilai jika ada nilai lebih dari batas atas, maka diganti dengan batas atas nya begitupun sebaliknya dengan nilai kurang dari batas bawah (metode boxplot)
+
+scaling 
+mengubah range data agar seragam dengan kolom yang lain
+import sklear.preprocessing import standarscaler (dikurangi rata-rata dan dibagi variannya), minmaxscaler diharapkan data nya mendekati distribusi normal
+scaler=StandardScaler() , digunakan ketika data nya padat dan dekat
+scaler=MinMaxScaler() , check lebih simple, nilai min = 0 , nilai max = 1 
+scaler.fit_transform(data["nilai"]) , fit check data , transform menerapkan kepada kolom nya
+
+encoding
+mengubah category menjadi numerik / untuk data enum
+from sklearn.preprocessing import onehotencoder
+kenapa dilakukan encoding? karena proses hanya bisa dilakukan dengan angka
+enc = onehotencoder(handle_unknow="ignore") , jika ada value yg null maka null
+enc_df = pd.dataframe(enc.fit_transform(data[["nilai]].toarray() , fit transform terhadap kolom nilai menjadi encoder 1 atau 0
+, columns=sorted(data["nilai].unique().tolist()))
+
+hasil_df = data[["nilai"]].join(enc_df) , menggabungkan data dari data yang di enc ke data utama
+
+membuat dummies dengan membuang 1 value dari kolom, contoh jika ada male dan female maka diambil salah satu dengan perintah drop_first=True (lebih ringkas)
+dumies = pd.get_dummies(data[["sex","embarked","is_children"]], drop_first=True)
+merge data dumies ke data utama
+
+
+Modelling Preparation:
+
+hal penting:
+- tentukan nilai target dan predictor
+- menentukan train dan test split
+
+menentukan nilai target dan predictor:
+contoh:
+prediksi harga sewa mobil
+target: harga sewa mobil
+predictor: jenis mobil, harga beli mobil, kapasitas, durasi sewa
+jadi predictor itu digunakan sebagai variabel pembantu untuk memprediksi target
+
+prediksi customer mengalami kredit macet
+target: apakah customer mengalami kredit macet dalam satu bulan kedepan?
+predictor: data historical mengenai pembayaran customer pada bulan sebelumnya, data pendapatan, data pekerjaan, data lokasi
+
+prediksi kenaikan kasus covid-19
+target: kenaikan kasus covid-19 di hari esok
+predictor: rata-rata 4 hari kebelakang itu seperti apa, trend / naik turun nya, vaksinasi yang digunakan, persentase dari akumulasi seluruh indonesia
+
+menentukan train dan test split:
+training model dan testing model, membuat suatu algoritma dari train yang ada
+data train 70% dari data
+data test 30% dari data
+(data harus serupa)
+
+pembagian train dan test dibagi dengan
+from sklearn.model_selection import train_test_split
+train, test = train_test_split(data, test_size=0.3, random_state=2021) , untuk split data menjadi train dan test test_size untuk membagi data test menjadi 30% serta random_state sesuai dengan aturan
+- drop kolom yang tidak dibutuhkan untuk pembagian train dan test
+- data train digunakan untuk modelling
+- data test digunakan untuk evaluation
+
+
+Modelling:
+menentukan modelling yang digunakan
+
+regression:
+untuk memprediksi nilai numeric, harga sewa mobil, harga tiket dll
+LinearRegression(fav), Lasso, Ridge
+RandomForestRegressor
+GradientBoostingRegressor
+
+classification:
+prediksi kelas / kelompok2 untuk category, mengelompokkan gambar kucing / ayam, mengelompokkan is_kanker yes / no,
+mengelompokkan meninggal yes / no
+DecisionTreeClassifier(fav)
+RandomForestClassifier
+GradientBoostingClassifier
+
+clustering:
+mengelompokkan data menjadi beberapa cluster, apapun data nya
+DBSCAN, KMeans
+
+proses training dan predicting
+import train_test_split
+import DecisionTreeClassifier
+train, test = train_test_split(data, test_size=0.3, random_state=2021)
+
+memilih target dan predictor:
+y_train = train['target'] , data train sebagai target
+x_train = train.drop('target',1) , data train sebagai predictor
+y_test = test['target'] , data test sebagai target
+x_test = test.drop('target',1) , data test sebagai predictor
+
+model = DecisionTreeClassifier()
+
+training model:
+model.fit(x_train, y_train) , untuk training model predictor , target
+y_pred = model.predict(x_test) , untuk memprediksi data
+
+rangkuman:
+contoh target numeric:
+biasanya x itu sebagai predictor
+biasanya y itu sebagai target
+
+untuk kolom yang di setting sebagai target tidak boleh berada pada predictor
+
+gunakan normalize=True untuk normalize hasil model 
+
+cara predict:
+x_test[2:3]
+LinearRegression.predict(x_test[2:3]
+
+cek parameter Package Modelling
+?LinearRegression
+
+contoh target category:
+dt=DecissionTreeClassifier(max_depth=10,min_samples_split=5,random_state=2021) , max depth adalah cabang maksimal dari tree , min_samples_split adalah jumlah maksimal dari percabangan
+dt.fit(x_train,y_train)
+kemudian lakukan predict
+?DecissionTreeClassifier
+
+contoh kmeans:
+clustering dapat dilakukan pada satu data secara utuh, tentukan x_train dan x_test dengan drop kolom yang tidak diperlukan, clustering tidak perlu menentukan variabel y nya
+kmeans=KMeans(m_cluster=5, mix_iter=100)
+kmeans.fit(x_train)
+?KMeans
+
+
+Evaluation:
+
+untuk menguji seberapa baik sebuah model dengan data test
+from sklearn.metrics
+regression:
+mean_square_error , cek rata2 kuadrat error dari nilai sesungguhnya dengan nilai prediksi, semakin kecil square error maka semakin bagus
+
+classification:
+accuracy,precision,recall , accuracy yaitu ketepatan model, memprediksi berapa yang benar dan berapa yang salah jika benar di prdiksi benar jika salah di prediksi salah lalu dibagi dengan keseluruhan data yang ada, precision / recall , memperhatikan false positif / false negatif, contoh kasus covid-19, seseorang dinyatakan positif namun ketika test hasilnya negatif maka false negatif,
+see: https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/Precisionrecall.svg/800px-Precisionrecall.svg.png
+selain mengihitung accuracy, harus dipertimbangkan dengan precision dan recall
+
+clustering:
+silhoutte_score, mengukur kedekatan suatu data dengan cluster nya dibanding dengan cluster lainnya, semakin dekat dengan cluster sendiri dibanding dengan cluster lain maka semakin bagus
+
+cara evaluation:
+y_pred = linearregression.predict(x_test)
+mean_squared_error(y_test,y_pred)
+jika masih besar maka harus di evaluasi
+
+y_pred = decisiontreeclassification.predict(x_test)
+arc=accuracy_score(y_test,y_pred)
+prec=precision_score(y_test,y_pred)
+recal=recall_score(y_test,y_pred)
+nilai yang mendekati 80 - 85 % bisa dikatakan model kita bagus
+
+silhouette_score(x_train, kmeans.label_)
+semakin kecil maka semakin baik, seperti mean_squared_error
+
+
+
+Modelling Improvement:
+
+setelah membuat model kita harus meningkatkan accuracy yang dihitung dengan beberapa cara:
+- cross validation
+membagi data menjadi beberapa lipatan lalu melakukan train dan test modelling, untuk improve konsistensi dari model data. dengan cara membagi menjadi tiga bagian data train dan test dan melakukan modelling kembali
+- hyperparamter tuning
+ganti parameter model dan cari yang terbaik, supaya memproleh modelling yang baik
+- data addition
+menambahkan informasi baru dari eksternal data yang tidak ada pada data utama, lalu melakukan proses modelling ulang
+
+
+
+Membuat Executive Summary (untuk menyampaikan modell)
+untuk laporan kepada user agar yang kita kerjakan bisa mempunyai nilai jual dalam bisnis
+- problem - solution - opportunity, harus mengetahui point keinginan customer itu apa, lalu membuat prediksi dengan tujuan keinginan customer tersebut, dan menjadi solusi yang berbeda / kita yang pertama membuat prediksi
+- kita menonjolkan perbedaan yang kita punya, misal machine learning
+- harus menjual tidak sekedar cerita, ceritakan point plus nya untuk keuntungan user
+
+contoh ES:
+- sebutkan prolem - solution - opportunity
+- sebutkan scope nya
+- sebutkan sumber data
+- sebutkan beberapa fitur dan modelling lalu menampilkan hasil test dari model tersebut
+- sebutkan sample result nya untuk prediksi masa depan
+- sebutkan next plain untuk user
